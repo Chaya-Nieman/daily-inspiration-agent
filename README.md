@@ -1,221 +1,83 @@
 # Daily Inspiration Agent
 
-A simple Python agent that generates a beautiful inspirational email and sends it via Gmail SMTP. Powered by the **OpenAI Agents SDK** with **Google Gemini** as the model provider.
+A Python agent that writes and sends a short inspirational email in English. It uses **Gemini 2.5 Flash** through the **OpenAI Agents SDK**, formats the response as HTML, and delivers it through Gmail SMTP.
 
----
+**GitHub Actions** schedules a run **Sunday through Friday at 05:00 UTC**. In Israel, that means **07:00 in winter** and **08:00 in summer**. There is no scheduled run on Saturday. You can also run the agent on demand.
 
-## What It Does
+## How it works
 
-When you run `python main.py`, the agent will:
+[main.py](main.py) coordinates three steps for each email.
 
-1. Connect to Google Gemini using your API key
-2. Generate an inspirational email containing:
-   - One authentic quote from a well-known philosopher, scientist, leader, or author
-   - The author's name
-   - A short, thoughtful reflection (2–3 sentences) connecting the quote to everyday life
-3. Wrap the content in a modern, Gmail-compatible HTML email design
-4. Send the email to your recipient via Gmail SMTP
-5. Print success or error messages to the console
+| Step | Module | Responsibility |
+| --- | --- | --- |
+| Generate | [agent.py](agent.py) | Calls Gemini through its OpenAI-compatible endpoint to request a quote, its author, and a short reflection. |
+| Format | [template.py](template.py) | Wraps the generated HTML in a styled email template. |
+| Deliver | [email_sender.py](email_sender.py) | Sends the message to one recipient through Gmail SMTP over SSL on port 465. |
 
-> **No scheduling or automation** — the email is only sent when you manually run the script.
+The model supplies the quote and attribution. The application does not independently verify them.
 
----
+## Configuration
 
-## Project Structure
+Use the same four settings for local and hosted runs. Store them in a local `.env` file or in GitHub Actions repository secrets. Keep credentials out of version control.
 
+| Variable | Value |
+| --- | --- |
+| `GOOGLE_API_KEY` | Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GMAIL_ADDRESS` | Gmail address that sends the email |
+| `GMAIL_APP_PASSWORD` | [Google app password](https://myaccount.google.com/apppasswords) for the sending account with 2-Step Verification enabled |
+| `RECIPIENT_EMAIL` | Destination email address |
+
+**Before testing**, set `RECIPIENT_EMAIL` to your own address. Manual runs send real email.
+
+## Run with GitHub Actions
+
+1. In your copy of the repository, open **Settings > Secrets and variables > Actions**.
+2. Add each setting above as a separate **New repository secret**.
+3. Open **Actions > Daily Inspiration Email** and enable the workflow if needed.
+4. To test delivery, select **Run workflow** and check the run log and inbox.
+
+The [workflow](.github/workflows/daily-inspiration.yml) sets up Python 3.12, installs [the dependencies](requirements.txt), and runs `python main.py` on a GitHub-hosted runner. Your computer can be offline.
+
+The schedule uses `0 5 * * 0-5`. The hour stays fixed in UTC. To change the schedule, edit the workflow's `cron` entry.
+
+## Run locally
+
+Clone the repository and open its root directory. Use Python 3.12 to match the workflow. If you already have a `.env` file, skip the copy step to preserve your settings.
+
+**Windows (PowerShell)**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
 ```
-daily-inspiration-agent/
-├── main.py              # Entry point — orchestrates the full flow
-├── agent.py             # Agent logic — configures and runs the Gemini-powered agent
-├── email_sender.py      # Email delivery — sends HTML email via Gmail SMTP
-├── template.py          # HTML template — wraps agent output in a styled email layout
-├── requirements.txt     # Python dependencies
-├── .env                 # Environment variables (never commit this file)
-├── .env.example         # Example env file for reference
-└── README.md            # This file
-```
 
----
-
-## Prerequisites
-
-- Python 3.11 or higher
-- A Google AI Studio API key (for Gemini)
-- A Gmail account with an App Password enabled
-
----
-
-## Setup Instructions
-
-### 1. Get a Google AI Studio API Key
-
-1. Go to [https://aistudio.google.com](https://aistudio.google.com)
-2. Sign in with your Google account
-3. Click **"Get API key"** → **"Create API key"**
-4. Copy the key — you'll need it for your `.env` file
-
-### 2. Create a Gmail App Password
-
-Gmail requires an App Password (not your regular Gmail password) when using SMTP with 2-Step Verification.
-
-1. Go to your Google Account → [https://myaccount.google.com](https://myaccount.google.com)
-2. Navigate to **Security** → **2-Step Verification** (enable it if not already)
-3. Under **2-Step Verification**, scroll down to **App passwords**
-4. Select app: **Mail** | Select device: **Other (custom name)** → type "Daily Inspiration Agent"
-5. Click **Generate** and copy the 16-character password
-
-### 3. Clone or Download the Project
+**macOS or Linux**
 
 ```bash
-git clone <your-repo-url>
-cd daily-inspiration-agent
-```
-
-Or simply place all the project files in a folder on your machine.
-
-### 4. Create a Virtual Environment (Recommended)
-
-```bash
-python -m venv venv
-
-# On Windows:
-venv\Scripts\activate
-
-# On macOS/Linux:
-source venv/bin/activate
-```
-
-### 5. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Configure the `.env` File
-
-Copy the example file and fill in your values:
-
-```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
 cp .env.example .env
 ```
 
-Open `.env` and fill in:
-
-```env
-GOOGLE_API_KEY=your_google_ai_studio_api_key_here
-GMAIL_ADDRESS=your_gmail_address@gmail.com
-GMAIL_APP_PASSWORD=your_16_character_app_password
-RECIPIENT_EMAIL=recipient@example.com
-```
-
-| Variable | Description |
-|---|---|
-| `GOOGLE_API_KEY` | Your Google AI Studio API key for Gemini |
-| `GMAIL_ADDRESS` | The Gmail account used to send the email |
-| `GMAIL_APP_PASSWORD` | The 16-character App Password (not your Gmail login password) |
-| `RECIPIENT_EMAIL` | The email address that will receive the inspiration email |
-
-> ⚠️ **Never commit your `.env` file to version control.** It contains sensitive credentials.
-
----
-
-## Running the Application
-
-### Manually (run anytime)
+Fill in the four values in `.env` using [.env.example](.env.example) as a guide, then run:
 
 ```bash
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-Expected console output:
-
-```
-🚀 Starting Daily Inspiration Agent...
-✨ Generating inspirational content via Gemini...
-✅ Content generated successfully.
-📧 Sending email to recipient@example.com...
-✅ Email sent successfully!
-🌷 Have a wonderful day!
-```
-
-### Automatically (daily schedule via GitHub Actions)
-
-The project includes a GitHub Actions workflow that runs every day at **8:00 AM Israel time** automatically — even when your computer is off.
-
-**Setup:**
-1. Push the code to GitHub
-2. Go to your repo → **Settings** → **Secrets and variables** → **Actions**
-3. Add these 4 secrets: `GOOGLE_API_KEY`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `RECIPIENT_EMAIL`
-4. The workflow runs automatically every day
-
-**To trigger manually from GitHub:**
-1. Go to your repo → **Actions** tab
-2. Click **"Daily Inspiration Email"**
-3. Click **"Run workflow"**
-
-**To change the send time:**
-Edit `.github/workflows/daily-inspiration.yml` and update the cron line:
-```yaml
-- cron: '0 5 * * *'  # 05:00 UTC = 08:00 Israel time
-```
-Format: `minute hour * * *` (always use UTC time)
-
----
-
-## Email Design
-
-The generated email features:
-
-- Centered card layout with rounded corners
-- Soft, calming color palette
-- Large title: **✨ Daily Inspiration ✨**
-- Prominently displayed quote
-- Styled author attribution
-- Reflection paragraph
-- Footer: *Have a wonderful day 🌷*
-
-The HTML is fully compatible with Gmail.
-
----
-
-## Dependencies
-
-See `requirements.txt` for the full list. Key packages:
-
-| Package | Purpose |
-|---|---|
-| `openai-agents` | OpenAI Agents SDK (pinned to `>=0.18,<1.0` — gets updates automatically, but won't break on a future major version) |
-| `python-dotenv` | Load environment variables from `.env` |
-
-## GitHub Actions Workflow
-
-The file `.github/workflows/daily-inspiration.yml` contains the automation schedule. It:
-- Runs every day at 8am Israel time (5am UTC)
-- Can also be triggered manually from the GitHub Actions tab
-- Uses your GitHub secrets as environment variables — your credentials never appear in the code
-
----
+The local command runs once and exits. GitHub Actions handles recurring runs separately.
 
 ## Troubleshooting
 
-**`Authentication failed` on SMTP**
-- Make sure you're using an App Password, not your regular Gmail password
-- Verify 2-Step Verification is enabled on your Google account
-
-**`API key not valid` from Gemini**
-- Double-check your `GOOGLE_API_KEY` in `.env`
-- Make sure the key is from [Google AI Studio](https://aistudio.google.com), not Google Cloud
-
-**`ModuleNotFoundError`**
-- Make sure your virtual environment is activated
-- Run `pip install -r requirements.txt` again
-
-**Email not received**
-- Check your spam/junk folder
-- Verify `RECIPIENT_EMAIL` is spelled correctly in `.env`
-
----
+| Symptom | What to check |
+| --- | --- |
+| Configuration error | Check the variable names and values where the run failed. Local settings and repository secrets are separate. |
+| Gemini request fails | Check the API key, model access, and quota in Google AI Studio. |
+| Gmail rejects the login | Confirm the app password belongs to the sending account and that 2-Step Verification is enabled. |
+| No email arrives | Check the run log, recipient address, and spam folder. For a missing scheduled run, check that the workflow is enabled. |
 
 ## License
 
-MIT — free to use and modify for personal or commercial projects.
+MIT
